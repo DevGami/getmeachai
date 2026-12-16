@@ -16,11 +16,10 @@
     "next-auth": "^4.24.15",
     "razorpay": "^2.9.8",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-toastify": "^11.1.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.2",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5"

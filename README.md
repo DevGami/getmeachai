@@ -1,23 +1,28 @@
 # Get Me A Chai
 
-A crowdfunding app where supporters buy a creator a virtual chai. Creators sign in, get a public page
+A page where people who like your work can buy you a chai, ₹10 a glass. Creators log in, get a public page
 at `/{username}`, and receive payments through their own Razorpay test account.
 
 **Live demo: [getmeachai-seven.vercel.app](https://getmeachai-seven.vercel.app)** (Razorpay test mode, no real money moves)
 
+![A creator's page: a painted signboard, a carrier of chai glasses for choosing the amount, and the list of supporters](docs/screenshot.png)
+
 ![Next.js](https://img.shields.io/badge/Next.js_16-000?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React_19-149eca?logo=react&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-47a248?logo=mongodb&logoColor=white)
-![NextAuth](https://img.shields.io/badge/NextAuth.js_v4-6b21a8)
+![NextAuth](https://img.shields.io/badge/NextAuth.js_v4-00594f)
 ![Razorpay](https://img.shields.io/badge/Razorpay-test_mode-0c2451?logo=razorpay)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-06b6d4?logo=tailwindcss&logoColor=white)
 
 ## Features
 
-- Sign in with Google or GitHub. A unique username is created on first sign-in.
-- Public creator pages with profile and cover pictures, top payments and the total raised.
+- Log in with Google or GitHub. A unique username is created the first time.
+- Supporters choose an amount by tapping glasses in a wire carrier. Any whole amount from ₹1 to ₹1,00,000 can
+  be typed too, and the glasses fill to match: ₹35 is three and a half.
+- Each creator page has a painted signboard with their name, picture and cover, and a running tab with the ten
+  largest payments and the total raised.
 - Razorpay Checkout, with each payment's signature verified on the server.
-- A dashboard for profile details and Razorpay test keys.
+- A dashboard for profile details and Razorpay test keys, with a live preview of the signboard.
 
 ## How a payment works
 
@@ -48,9 +53,22 @@ sequenceDiagram
 - Only `rzp_test_` keys are accepted.
 - Unique indexes on email, username (ignoring case) and order ID stop duplicates under concurrent requests.
 
+## Design
+
+The site is a roadside chai stall: enamel-paint teal, yellow and pink, with lettering that has a painted block
+shade. The closed shutter is the 404 page. Every drawing is inline SVG in `components/art/`, so the pages
+load no image files of their own. The colours are variables at the top of `app/globals.css`.
+
+Type: [Shrikhand](https://fonts.google.com/specimen/Shrikhand), based on hand-painted signs in Gujarat, with
+[Yatra One](https://fonts.google.com/specimen/Yatra+One) for names in Devanagari and
+[Mukta](https://fonts.google.com/specimen/Mukta) for reading.
+
+The glass picker is a group of radio buttons, so it works with arrow keys and screen readers. Animations are
+switched off for people who ask for reduced motion.
+
 ## Run locally
 
-You need Node.js 20.9+ and a MongoDB database, local or [Atlas](https://www.mongodb.com/atlas).
+You need Node.js 20.19+ (or 22.13+) and a MongoDB database, local or [Atlas](https://www.mongodb.com/atlas).
 
 ```bash
 git clone https://github.com/DevGami/projects.git
@@ -85,7 +103,9 @@ npm run build
 ```
 actions/       Server actions: create order, read and update own profile
 app/           Pages, NextAuth route and the payment callback
-components/    Dashboard, creator page, navbar
+components/    Signboard, glass picker, payment form, supporters' tab, dashboard, navbar
+  art/         SVG drawings: kettle, glasses, carrier, shutter
+docs/          README screenshot
 lib/           Auth options, encryption, validation, database queries
 models/        User and Payment schemas
 test/          Unit tests

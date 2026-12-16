@@ -1,113 +1,81 @@
-import React from 'react';
-import Image from 'next/image';
-
-const About = () => {
-    return (
-        <div className="min-h-screen bg-slate-900 text-white pb-20">
-            {/* Header Section */}
-            <div className="bg-slate-800/50 py-16 border-b border-white/5">
-                <div className="container mx-auto px-8 md:px-4">
-                    <h1 className="text-4xl md:text-5xl font-extrabold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-600">
-                        About Get Me a Chai
-                    </h1>
-                    <p className="text-lg md:text-xl text-slate-300 max-w-3xl leading-relaxed">
-                        Get Me a Chai is a crowdfunding platform designed for creators to fund their projects with the support of their fans. It&apos;s a space where your fans can directly contribute to your creative endeavors by buying you a chai. Unlock the potential of your fanbase and bring your projects to life.
-                    </p>
-                </div>
-            </div>
-
-            <div className="container mx-auto px-8 md:px-4 py-12">
-                <h2 className="text-3xl font-bold mb-8 text-white">How It Works</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
-                    <div className="bg-slate-800/50 border border-white/5 rounded-2xl p-6 flex items-start hover:bg-slate-800 transition-colors">
-                        <div className="bg-slate-700/50 rounded-full p-3 mr-6 shrink-0">
-                            <Image className="w-16 h-16" width={64} height={64} src="/group.gif" alt="Fans Want to Collaborate" />
-                        </div>
-                        <div>
-                            <h3 className="text-xl font-bold mb-2 text-white">Fans Want to Collaborate</h3>
-                            <p className="text-slate-400">Your fans are enthusiastic about collaborating with you on your projects.</p>
-                        </div>
-                    </div>
-                    <div className="bg-slate-800/50 border border-white/5 rounded-2xl p-6 flex items-start hover:bg-slate-800 transition-colors">
-                        <div className="bg-slate-700/50 rounded-full p-3 mr-6 shrink-0">
-                            <Image className="w-16 h-16" width={64} height={64} src="/coin.gif" alt="Support Through Chai" />
-                        </div>
-                        <div>
-                            <h3 className="text-xl font-bold mb-2 text-white">Support Through Chai</h3>
-                            <p className="text-slate-400">Receive support from your fans in the form of chai purchases, directly contributing to your project funding.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                    {/* Benefits Section 1 */}
-                    <div className="space-y-8">
-                        <div>
-                            <h2 className="text-2xl font-bold mb-4 text-purple-400">Benefits for Creators</h2>
-                            <ul className="space-y-3 text-slate-300">
-                                <li className="flex items-center gap-3"><span className="text-orange-500">✓</span> Direct financial support from your fanbase</li>
-                                <li className="flex items-center gap-3"><span className="text-orange-500">✓</span> Engage with your fans on a more personal level</li>
-                                <li className="flex items-center gap-3"><span className="text-orange-500">✓</span> Access to a platform tailored for creative projects</li>
-                            </ul>
-                        </div>
-
-                        <div>
-                            <h2 className="text-2xl font-bold mb-4 text-purple-400">Benefits for Fans</h2>
-                            <ul className="space-y-3 text-slate-300">
-                                <li className="flex items-center gap-3"><span className="text-blue-500">✓</span> Directly contribute to the success of your favorite creators</li>
-                                <li className="flex items-center gap-3"><span className="text-blue-500">✓</span> Exclusive rewards and perks for supporting creators</li>
-                                <li className="flex items-center gap-3"><span className="text-blue-500">✓</span> Be part of the creative process and connect with creators</li>
-                            </ul>
-                        </div>
-
-                        <div>
-                            <h2 className="text-2xl font-bold mb-4 text-purple-400">Benefits of Collaboration</h2>
-                            <ul className="space-y-3 text-slate-300">
-                                <li className="flex items-start gap-3"><span className="text-green-500 mt-1">✓</span> <span>Unlock new opportunities through collaboration with fellow creators</span></li>
-                                <li className="flex items-center gap-3"><span className="text-green-500">✓</span> Expand your network and reach a wider audience</li>
-                                <li className="flex items-center gap-3"><span className="text-green-500">✓</span> Combine skills and resources to create innovative projects</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    {/* Benefits Section 2 */}
-                    <div className="space-y-8">
-                        <div>
-                            <h2 className="text-2xl font-bold mb-4 text-amber-400">Community Engagement</h2>
-                            <ul className="space-y-3 text-slate-300">
-                                <li className="flex items-start gap-3"><span className="text-yellow-500 mt-1">✓</span> <span>Interact with a supportive community of like-minded individuals</span></li>
-                                <li className="flex items-center gap-3"><span className="text-yellow-500">✓</span> Receive valuable feedback and encouragement from peers</li>
-                                <li className="flex items-start gap-3"><span className="text-yellow-500 mt-1">✓</span> <span>Participate in discussions and events centered around your interests</span></li>
-                            </ul>
-                        </div>
-
-                        <div>
-                            <h2 className="text-2xl font-bold mb-4 text-amber-400">Access to Resources</h2>
-                            <ul className="space-y-3 text-slate-300">
-                                <li className="flex items-start gap-3"><span className="text-pink-500 mt-1">✓</span> <span>Gain access to resources such as tutorials, templates, and tools</span></li>
-                                <li className="flex items-center gap-3"><span className="text-pink-500">✓</span> Receive guidance and mentorship from experienced creators</li>
-                                <li className="flex items-center gap-3"><span className="text-pink-500">✓</span> Stay updated on industry trends and best practices</li>
-                            </ul>
-                        </div>
-
-                        <div>
-                            <h2 className="text-2xl font-bold mb-4 text-amber-400">Recognition and Exposure</h2>
-                            <ul className="space-y-3 text-slate-300">
-                                <li className="flex items-start gap-3"><span className="text-indigo-500 mt-1">✓</span> <span>Showcase your work to a global audience and gain recognition</span></li>
-                                <li className="flex items-center gap-3"><span className="text-indigo-500">✓</span> Feature in promotional materials and campaigns</li>
-                                <li className="flex items-start gap-3"><span className="text-indigo-500 mt-1">✓</span> <span>Build your portfolio and increase your credibility as a creator</span></li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-}
-
-export default About;
+import Link from 'next/link'
+import { GlassIcon } from '@/components/art/Glass'
 
 export const metadata = {
-    title: "About",
+  title: 'About',
+  description: 'What Get Me A Chai does, where a payment goes, and what the site stores.',
 }
-   
+
+const journey = [
+  { title: 'You pick the glasses', text: 'Choose an amount, then add your name and a message.' },
+  { title: 'Razorpay takes the payment', text: 'It opens in its own window. This site never sees your card.' },
+  { title: 'The server checks it', text: 'Razorpay signs each payment. Only a correct signature counts as paid.' },
+  { title: 'It goes on the tab', text: "The creator's total goes up, and the ten largest payments are listed by name." },
+]
+
+const answers = [
+  {
+    question: 'Who is it for?',
+    answer: 'Anyone who makes things and wants a simple link for small thank-you payments: writers, musicians, open-source maintainers, street painters.',
+  },
+  {
+    question: 'Where does the money go?',
+    answer: "To the creator's own Razorpay account. Each creator connects theirs, and this site never holds a balance or takes a cut.",
+  },
+  {
+    question: 'Is the money real?',
+    answer: 'No. This is a demo, and it refuses any Razorpay key that is not a test key. Pay with a Razorpay test card, not your own.',
+  },
+  {
+    question: 'What can other people see?',
+    answer: "A creator's name, username, pictures, total and largest payments, with the name and message each supporter typed. Email addresses and keys are never shown.",
+  },
+  {
+    question: 'What is stored?',
+    answer: 'For creators: name, email, username, picture links and Razorpay test keys, with the secret encrypted. For payments: the name, message, amount and order number.',
+  },
+]
+
+export default function About() {
+  return (
+    <>
+      <section className="on-paint bg-teal text-white">
+        <div className="wrap py-14 lg:py-20">
+          <h1 className="lettering shaded text-[clamp(3rem,8vw,6.5rem)] text-sun">About the stall</h1>
+          <p className="mt-7 max-w-2xl text-xl leading-normal">
+            Get Me A Chai gives a creator one page with one job: letting people who like their work buy them a chai.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="journey-heading" className="bg-sun">
+        <div className="wrap py-14 lg:py-20">
+          <h2 id="journey-heading" className="lettering text-[clamp(2.25rem,4vw,3.5rem)]">What happens to a payment</h2>
+          <ol className="mt-10 grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+            {journey.map(({ title, text }, i) => (
+              <li key={title} className="flex gap-5 lg:block">
+                <GlassIcon level={(i + 1) / journey.length} className="h-24 shrink-0" />
+                <div>
+                  <h3 className="text-xl leading-snug font-extrabold lg:mt-5">{title}</h3>
+                  <p className="mt-1.5">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section aria-label="Questions" className="wrap py-14 lg:py-20">
+        <dl>
+          {answers.map(({ question, answer }) => (
+            <div key={question} className="grid gap-x-12 gap-y-2 border-t-2 border-teal py-7 md:grid-cols-[2fr_3fr]">
+              <dt className="lettering text-2xl text-teal sm:text-3xl">{question}</dt>
+              <dd className="max-w-2xl text-lg">{answer}</dd>
+            </div>
+          ))}
+        </dl>
+        <Link href="/login" className="btn mt-6">Start your page</Link>
+      </section>
+    </>
+  )
+}

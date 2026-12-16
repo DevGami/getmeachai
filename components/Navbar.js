@@ -1,64 +1,74 @@
 "use client"
-import React, { useState } from 'react'
-import { useSession, signIn, signOut } from "next-auth/react"
+import { useRef, useState } from 'react'
+import { useSession, signOut } from 'next-auth/react'
 import Link from 'next/link'
-import Image from 'next/image'
+import { GlassIcon } from '@/components/art/Glass'
 
-const Navbar = () => {
-  const { data: session } = useSession()
-  const [showdropdown, setShowdropdown] = useState(false)
+const itemClass = 'flex min-h-12 w-full items-center px-5 text-left font-semibold hover:bg-teal-light'
 
+function AccountMenu({ username }) {
+  const [open, setOpen] = useState(false)
+  const button = useRef(null)
+  const close = () => setOpen(false)
 
   return (
-    <nav className='bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 border-b border-white/10 shadow-lg text-white flex justify-between items-center px-6 md:px-10 h-20 transition-all'>
-      <Link className="logo font-bold text-lg flex justify-center items-center gap-3 transition-transform hover:scale-105" href={"/"}>
-        <Image className='invertImg' src="/tea.gif" width={44} height={44} alt="GetMeAChai Logo" />
-        <span className='text-2xl tracking-tight hidden sm:block'>Get Me a Chai</span>
-      </Link>
+    <div
+      className="relative"
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close() }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return
+        close()
+        button.current?.focus()
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls="account-menu"
+        className="flex min-h-11 items-center gap-2.5 rounded-[3px] bg-teal px-5 font-semibold text-white hover:bg-ink"
+      >
+        Account
+        <svg viewBox="0 0 12 8" className={`w-3 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+          <path d="M1 1.500 6 6.500 11 1.500" />
+        </svg>
+      </button>
 
-      <div className='relative flex items-center gap-4'>
-        {session ? (
-          <>
-            <button 
-              onClick={() => setShowdropdown(!showdropdown)} 
-              onBlur={() => setTimeout(() => setShowdropdown(false), 150)} 
-              id="dropdownDefaultButton" 
-              aria-haspopup="menu"
-              aria-expanded={showdropdown}
-              className="text-white bg-slate-800 hover:bg-slate-700 border border-white/10 focus:ring-2 focus:outline-none focus:ring-purple-500 font-medium rounded-xl text-sm px-4 py-2.5 text-center inline-flex items-center transition-all shadow-sm" 
-              type="button"
-            >
-              Account
-              <svg className="w-2.5 h-2.5 ms-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
-                <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m1 1 4 4 4-4" />
-              </svg>
-            </button>
-
-            {/* Dropdown Menu */}
-            <div id="dropdown" className={`z-10 ${showdropdown ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none invisible"} transition-all duration-200 absolute right-0 top-14 bg-slate-800 border border-white/10 rounded-xl shadow-2xl w-44 overflow-hidden`}>
-              <ul className="py-2 text-sm text-gray-200" aria-labelledby="dropdownDefaultButton">
-                <li>
-                  <Link href="/dashboard" className="block px-4 py-2 hover:bg-slate-700 hover:text-white transition-colors">Dashboard</Link>
-                </li>
-                <li>
-                  <Link href={`/${session.user.name}`} className="block px-4 py-2 hover:bg-slate-700 hover:text-white transition-colors">Your Page</Link>
-                </li>
-                <li>
-                  <button onClick={() => signOut({ callbackUrl: '/login' })} className="block w-full text-left px-4 py-2 hover:bg-slate-700 hover:text-red-400 transition-colors">Sign out</button>
-                </li>
-              </ul>
-            </div>
-          </>
-        ) : (
-          <Link href={"/login"}>
-            <button className='text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 focus:ring-4 focus:outline-none focus:ring-amber-500/50 font-medium rounded-xl text-sm px-6 py-2.5 text-center transition-all shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50 hover:-translate-y-0.5'>
-              Login
-            </button>
-          </Link>
-        )}
-      </div>
-    </nav>
+      {open && (
+        // The mousedown guard keeps focus on the button in Safari, which does not focus clicked links.
+        <ul id="account-menu" onMouseDown={(e) => e.preventDefault()} className="on-paint absolute top-full right-0 mt-2.5 w-52 bg-teal py-2 text-white">
+          <li><Link href="/dashboard" onClick={close} className={itemClass}>Dashboard</Link></li>
+          <li><Link href={`/${username}`} onClick={close} className={itemClass}>Your page</Link></li>
+          <li><button type="button" onClick={() => signOut({ callbackUrl: '/login' })} className={itemClass}>Sign out</button></li>
+        </ul>
+      )}
+    </div>
   )
 }
 
-export default Navbar
+export default function Navbar() {
+  const { data: session, status } = useSession()
+
+  return (
+    <header className="sticky top-0 z-40 bg-sun">
+      <nav aria-label="Main" className="wrap flex h-16 items-center gap-2 sm:gap-6">
+        <Link href="/" className="mr-auto flex min-h-11 items-center gap-2.5">
+          <GlassIcon className="h-9" />
+          <span className="lettering text-xl whitespace-nowrap sm:text-2xl">Get Me A Chai</span>
+        </Link>
+        <Link href="/about" className={`min-h-11 items-center px-2 font-semibold underline-offset-4 hover:underline ${session ? 'hidden min-[420px]:flex' : 'flex'}`}>About</Link>
+        {session ? (
+          <AccountMenu username={session.user.name} />
+        ) : (
+          <Link
+            href="/login"
+            className={`flex min-h-11 items-center rounded-[3px] bg-teal px-5 font-semibold whitespace-nowrap text-white hover:bg-ink ${status === 'loading' ? 'invisible' : ''}`}
+          >
+            Log in
+          </Link>
+        )}
+      </nav>
+    </header>
+  )
+}
