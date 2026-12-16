@@ -1,17 +1,19 @@
-import mongoose from "mongoose";
-const { Schema, model } = mongoose;
+import mongoose from 'mongoose'
 
-const PaymentSchema = new Schema({
+const { Schema, model, models } = mongoose
+
+const PaymentSchema = new Schema(
+  {
     name: { type: String, required: true },
     to_user: { type: String, required: true },
-    oid: { type: String, required: true },
+    oid: { type: String, required: true, unique: true },
     message: { type: String },
-    amount: { type: Number, required: true },
-    createdAt: { type: Date, default: Date.now },
-    updatedAt: { type: Date, default: Date.now }, 
+    amount: { type: Number, required: true }, // rupees
     done: { type: Boolean, default: false },
-    });
+  },
+  { timestamps: true }
+)
 
- 
-export default mongoose.models.Payment || model("Payment", PaymentSchema);;
+PaymentSchema.index({ to_user: 1, done: 1, amount: -1 })
 
+export default models.Payment || model('Payment', PaymentSchema)

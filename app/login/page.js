@@ -1,8 +1,8 @@
 "use client"
-import React, { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useSession, signIn } from 'next-auth/react'
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 const providers = [
   {
@@ -33,13 +33,18 @@ const providers = [
   },
 ]
 
+const errorText = {
+  NoEmail: 'Your GitHub account did not share an email address. Add a public email on GitHub or use Google.',
+  AccessDenied: 'We could not sign you in. Please try again.',
+}
+
 const Login = () => {
+  const error = useSearchParams().get('error')
   const { data: session } = useSession()
   const router = useRouter()
   const [loadingProvider, setLoadingProvider] = useState(null)
 
   useEffect(() => {
-    document.title = 'Login — Get Me A Coffee'
     if (session) {
       router.push('/dashboard')
     }
@@ -62,9 +67,9 @@ const Login = () => {
         {/* Header */}
         <div className="text-center mb-10">
           <div className="flex items-center gap-4 justify-center">
-            <h1 className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-600">
+            <p className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-600">
               Get Me A Chai
-            </h1>
+            </p>
             <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center border border-white/20 shadow-inner">
               <Image src="/tea.gif" width={48} height={48} className="invertImg w-12 h-12" alt="Tea cup" />
             </div>
@@ -80,6 +85,12 @@ const Login = () => {
           <h2 className="text-center text-white text-sm font-medium mb-6 uppercase tracking-widest opacity-60">
             Choose a sign-in method
           </h2>
+
+          {error && (
+            <p role="alert" className="mb-5 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
+              {errorText[error] || 'Sign-in failed. Please try again.'}
+            </p>
+          )}
 
           <div className="flex flex-col gap-3">
             {providers.map(({ id, label, icon }) => (
@@ -103,22 +114,20 @@ const Login = () => {
             ))}
           </div>
 
-          <div className="mt-8 pt-6 border-t border-white/10">
-            <p className="text-center text-xs text-slate-500 leading-relaxed">
-              By signing in, you agree to our{' '}
-              <span className="text-purple-400 hover:underline cursor-pointer">Terms of Service</span>
-              {' '}and{' '}
-              <span className="text-purple-400 hover:underline cursor-pointer">Privacy Policy</span>.
-            </p>
-          </div>
         </div>
 
-        <p className="text-center text-xs text-slate-600 mt-6">
-          🔒 Your credentials are never stored by us
+        <p className="text-center text-xs text-slate-400 mt-6">
+          🔒 You sign in with Google or GitHub. We never see your password.
         </p>
       </div>
     </div>
   )
 }
 
-export default Login
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <Login />
+    </Suspense>
+  )
+}

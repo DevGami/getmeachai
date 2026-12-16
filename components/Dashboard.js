@@ -1,59 +1,33 @@
 "use client"
-import React, { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession } from "next-auth/react"
 import { useRouter } from 'next/navigation'
-import Image from 'next/image'
-import { fetchuser, updateProfile } from '@/actions/useractions'
+import { getMyProfile, updateProfile } from '@/actions/useractions'
+import { Avatar } from '@/components/Avatar'
+import { validateProfile } from '@/lib/validation.mjs'
 import { ToastContainer, toast } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
 
 const Dashboard = () => {
-    const { data: session, update } = useSession()
+    const { status, update } = useSession()
     const router = useRouter()
-    const [form, setform] = useState({
-        name: '',
-        email: '',
-        username: '',
-        profilepic: '',
-        coverpic: '',
-        razorpayid: '',
-        razorpaysecret: '',
-    })
-    const [loading, setLoading] = useState(true)
+    const [form, setform] = useState(null)
     const [saving, setSaving] = useState(false)
 
-    const getData = useCallback(async () => {
-        setLoading(true)
-        try {
-            let u = await fetchuser(session.user.name)
-            if (u) {
-                setform({
-                    name: u.name || '',
-                    email: u.email || '',
-                    username: u.username || '',
-                    profilepic: u.profilepic || '',
-                    coverpic: u.coverpic || '',
-                    razorpayid: u.razorpayid || '',
-                    razorpaysecret: u.razorpaysecret || '',
-                })
-            }
-        } catch (err) {
-            console.error('Failed to fetch user data:', err)
-            toast.error('Failed to load profile data.')
-        } finally {
-            setLoading(false)
-        }
-    }, [session])
-
     useEffect(() => {
-        if (session === undefined) return  // still loading
+        if (status === 'unauthenticated') router.replace('/login')
+        if (status !== 'authenticated') return
 
-        if (!session) {
-            router.push('/login')
-        } else {
-            getData()
-        }
-    }, [session, router, getData])
+        let active = true
+        getMyProfile()
+            .then((result) => {
+                if (!active) return
+                if (result.error) toast.error(result.error)
+                // The server never sends the saved secret, only whether one exists.
+                else setform({ ...result.profile, razorpaysecret: '' })
+            })
+            .catch(() => active && toast.error('Could not load your profile. Please refresh the page.'))
+        return () => { active = false }
+    }, [status, router])
 
     const handleChange = (e) => {
         setform({ ...form, [e.target.name]: e.target.value })
@@ -62,27 +36,17 @@ const Dashboard = () => {
     const handleSubmit = async (e) => {
         e.preventDefault()
 
-        // Client-side validations
-        if (!form.name || form.name.trim().length < 2) {
-            toast.error("Display name must be at least 2 characters long")
-            return
-        }
-        if (!form.username || form.username.trim().length < 3) {
-            toast.error("Username must be at least 3 characters long")
-            return
-        }
-        if (form.razorpayid && !form.razorpayid.startsWith('rzp_test_')) {
-            toast.error("Razorpay Key ID must start with 'rzp_test_'")
+        const check = validateProfile(form)
+        if (check.error) {
+            toast.error(check.error)
             return
         }
 
         setSaving(true)
         try {
-            // Pass the form state object directly — reliable in React 19 with controlled inputs
-            const oldUsername = session.user.name
-            let result = await updateProfile(form, oldUsername)
+            const result = await updateProfile(form)
 
-            if (result?.error) {
+            if (result.error) {
                 toast.error(result.error)
                 return
             }
@@ -94,7 +58,7 @@ const Dashboard = () => {
 
             // Redirect to the user's public profile page after a short delay
             setTimeout(() => {
-                router.push(`/${form.username}`)
+                router.push(`/${result.username}`)
             }, 1500)
         } catch (err) {
             console.error('Error updating profile:', err)
@@ -120,7 +84,7 @@ const Dashboard = () => {
                 theme="dark"
             />
 
-            {loading ? (
+            {!form ? (
                 <div className="min-h-screen flex items-center justify-center">
                     <div className="text-white text-center">
                         <svg className="animate-spin h-10 w-10 mx-auto mb-4 text-purple-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -180,7 +144,7 @@ const Dashboard = () => {
                                     Username <span className="text-slate-500 text-xs">(used in your profile URL)</span>
                                 </label>
                                 <div className="flex items-center bg-slate-800 border border-white/10 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-purple-500 transition">
-                                    <span className="pl-3 text-slate-500 text-sm select-none">getmeachai.com/</span>
+                                    <span className="pl-3 text-slate-500 text-sm select-none">/</span>
                                     <input
                                         value={form.username}
                                         onChange={handleChange}
@@ -209,7 +173,7 @@ const Dashboard = () => {
                                 />
                                 {form.profilepic && (
                                     <div className="mt-2 flex items-center gap-2">
-                                        <Image unoptimized src={form.profilepic} width={40} height={40} alt="Profile preview" className="w-10 h-10 rounded-full object-cover border border-white/20" />
+                                        <Avatar src={form.profilepic} name={form.name} className="w-10 h-10 rounded-full border border-white/20" />
                                         <span className="text-xs text-slate-500">Preview</span>
                                     </div>
                                 )}
@@ -264,7 +228,8 @@ const Dashboard = () => {
                                             type="password"
                                             name="razorpaysecret"
                                             id="razorpaysecret"
-                                            placeholder="Your Razorpay secret key"
+                                            autoComplete="off"
+                                            placeholder={form.hasSecret ? 'Saved. Leave blank to keep it.' : 'Your Razorpay secret key'}
                                             className="block w-full p-3 text-white bg-slate-800 border border-white/10 rounded-xl text-sm placeholder-slate-500 focus:ring-2 focus:ring-purple-500 focus:border-transparent focus:outline-none transition font-mono"
                                         />
                                     </div>

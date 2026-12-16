@@ -1,101 +1,113 @@
-"use server"
+'use server'
 
-import Razorpay from "razorpay"
-import Payment from "@/models/Payment"
-import connectDb from "@/db/connectDb"
-import User from "@/models/User"
+// Every export in this file is a public HTTP endpoint. Check the session before
+// touching account data, and never return a raw database document.
 
+import Razorpay from 'razorpay'
+import { getServerSession } from 'next-auth'
+import connectDb from '@/db/connectDb'
+import Payment from '@/models/Payment'
+import User from '@/models/User'
+import { authOptions } from '@/lib/auth'
+import { findUserByUsername } from '@/lib/users'
+import { decryptSecret, encryptSecret, isEncrypted } from '@/lib/secrets.mjs'
+import { validatePayment, validateProfile } from '@/lib/validation.mjs'
 
-export const initiate = async (amount, to_username, paymentform) => {
-    await connectDb()
-
-    // Fetch the creator who is receiving the payment
-    let user = await User.findOne({ username: to_username })
-    if (!user) {
-        return { error: "Creator not found" }
-    }
-
-    // Guard: creator must have configured Razorpay credentials in their dashboard
-    if (!user.razorpayid || !user.razorpaysecret) {
-        return {
-            error: "This creator has not set up their payment details yet. Ask them to add their Razorpay Test API keys in their Dashboard.",
-        }
-    }
-
-    const secret = user.razorpaysecret
-    var instance = new Razorpay({ key_id: user.razorpayid, key_secret: secret })
-
-    let options = {
-        amount: Number.parseInt(amount),  // amount in paise (100 paise = ₹1)
-        currency: "INR",
-    }
-
-    let x = await instance.orders.create(options)
-
-    // Record a pending payment in the database
-    await Payment.create({
-        oid: x.id,
-        amount: amount / 100,
-        to_user: to_username,
-        name: paymentform.name,
-        message: paymentform.message,
-    })
-
-    return x
+async function getSignedInUser() {
+  const session = await getServerSession(authOptions)
+  if (!session?.user?.email) return null
+  await connectDb()
+  return User.findOne({ email: session.user.email }).select('+razorpaysecret')
 }
 
+/** Creates a Razorpay order for a creator and records it as pending. */
+export async function createOrder(username, form) {
+  const payment = validatePayment(form)
+  if (payment.error) return { error: payment.error }
+  const { rupees, name, message } = payment.value
 
-export const fetchuser = async (username) => {
+  try {
     await connectDb()
-    let u = await User.findOne({ username: username }).lean()
-    if (!u) return null
-    // Deep-serialize to strip MongoDB ObjectId/Date instances — required for Next.js Client Components
-    return JSON.parse(JSON.stringify(u))
+    const creator = await findUserByUsername(username).select('+razorpaysecret')
+    if (!creator) return { error: 'Creator not found.' }
+    if (!creator.razorpayid || !creator.razorpaysecret) {
+      return { error: 'This creator has not set up payments yet.' }
+    }
+
+    const secret = decryptSecret(creator.razorpaysecret)
+    if (!isEncrypted(creator.razorpaysecret)) {
+      // Saved before encryption was added: upgrade it in place.
+      creator.razorpaysecret = encryptSecret(secret)
+      await creator.save()
+    }
+
+    const razorpay = new Razorpay({ key_id: creator.razorpayid, key_secret: secret })
+    const order = await razorpay.orders.create({ amount: rupees * 100, currency: 'INR' })
+
+    await Payment.create({ oid: order.id, amount: rupees, to_user: creator.username, name, message })
+
+    return { orderId: order.id, amount: order.amount, keyId: creator.razorpayid }
+  } catch (error) {
+    console.error('Could not create order:', error?.error?.description || error)
+    if (error?.statusCode === 401) {
+      return { error: "This creator's Razorpay keys were rejected. Ask them to check their dashboard." }
+    }
+    return { error: 'Could not start the payment. Please try again.' }
+  }
 }
 
-export const fetchpayments = async (username) => {
-    await connectDb()
-    // Find all completed payments, sorted by amount descending, limit 10
-    let p = await Payment.find({ to_user: username, done: true })
-        .sort({ amount: -1 })
-        .limit(10)
-        .lean()
-    // Deep-serialize to strip MongoDB ObjectId/Date instances — required for Next.js Client Components
-    return JSON.parse(JSON.stringify(p))
+/** The signed-in creator's own settings. The secret itself is never sent back. */
+export async function getMyProfile() {
+  const user = await getSignedInUser()
+  if (!user) return { error: 'Please sign in again.' }
+
+  return {
+    profile: {
+      name: user.name || '',
+      email: user.email,
+      username: user.username,
+      profilepic: user.profilepic || '',
+      coverpic: user.coverpic || '',
+      razorpayid: user.razorpayid || '',
+      hasSecret: Boolean(user.razorpaysecret),
+    },
+  }
 }
 
-export const updateProfile = async (data, oldusername) => {
-    await connectDb()
+export async function updateProfile(form) {
+  const user = await getSignedInUser()
+  if (!user) return { error: 'Please sign in again.' }
 
-    // Accept either a plain object (from React state) or FormData
-    let ndata = data instanceof FormData ? Object.fromEntries(data) : data
+  const profile = validateProfile(form)
+  if (profile.error) return { error: profile.error }
+  const { razorpaysecret, ...fields } = profile.value
 
-    // Sanitize: only allow known fields to prevent injection
-    const allowedFields = ['name', 'email', 'username', 'profilepic', 'coverpic', 'razorpayid', 'razorpaysecret']
-    const updateData = {}
-    for (const key of allowedFields) {
-        if (ndata[key] !== undefined) {
-            updateData[key] = ndata[key]
-        }
-    }
-    updateData.updatedAt = new Date()
+  const keyChanged = fields.razorpayid !== (user.razorpayid || '')
+  if (fields.razorpayid && !razorpaysecret && (keyChanged || !user.razorpaysecret)) {
+    return { error: 'Enter the Razorpay secret that belongs to this Key ID.' }
+  }
 
-    if (!updateData.email) {
-        return { error: "Email is required to update profile." }
-    }
-
-    // If username is changing, ensure the new username is not already taken
-    if (oldusername !== updateData.username) {
-        let existing = await User.findOne({ username: updateData.username })
-        if (existing) {
-            return { error: "Username already taken. Please choose a different one." }
-        }
-        await User.updateOne({ email: updateData.email }, { $set: updateData })
-        // Cascade: update all payment records pointing to old username
-        await Payment.updateMany({ to_user: oldusername }, { $set: { to_user: updateData.username } })
-    } else {
-        await User.updateOne({ email: updateData.email }, { $set: updateData })
+  try {
+    const owner = await findUserByUsername(fields.username)
+    if (owner && !owner._id.equals(user._id)) {
+      return { error: 'Username already taken. Please choose a different one.' }
     }
 
-    return { success: true }
+    const oldUsername = user.username
+    Object.assign(user, fields)
+    if (!fields.razorpayid) user.razorpaysecret = undefined
+    else if (razorpaysecret) user.razorpaysecret = encryptSecret(razorpaysecret)
+    await user.save()
+
+    if (oldUsername !== user.username) {
+      await Payment.updateMany({ to_user: oldUsername }, { $set: { to_user: user.username } })
+    }
+    return { username: user.username }
+  } catch (error) {
+    if (error?.code === 11000) {
+      return { error: 'Username already taken. Please choose a different one.' }
+    }
+    console.error('Could not update profile:', error)
+    return { error: 'Could not save your profile. Please try again.' }
+  }
 }

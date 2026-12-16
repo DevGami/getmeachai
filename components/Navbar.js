@@ -16,14 +16,6 @@ const Navbar = () => {
         <span className='text-2xl tracking-tight hidden sm:block'>Get Me a Chai</span>
       </Link>
 
-      {/* <ul className='flex justify-between gap-4'>
-        <li>Home</li>
-        <li>About</li>
-        <li>Projects</li>
-        <li>Sign Up</li>
-        <li>Login</li>
-      </ul> */}
-
       <div className='relative flex items-center gap-4'>
         {session ? (
           <>
@@ -31,6 +23,8 @@ const Navbar = () => {
               onClick={() => setShowdropdown(!showdropdown)} 
               onBlur={() => setTimeout(() => setShowdropdown(false), 150)} 
               id="dropdownDefaultButton" 
+              aria-haspopup="menu"
+              aria-expanded={showdropdown}
               className="text-white bg-slate-800 hover:bg-slate-700 border border-white/10 focus:ring-2 focus:outline-none focus:ring-purple-500 font-medium rounded-xl text-sm px-4 py-2.5 text-center inline-flex items-center transition-all shadow-sm" 
               type="button"
             >
@@ -41,7 +35,7 @@ const Navbar = () => {
             </button>
 
             {/* Dropdown Menu */}
-            <div id="dropdown" className={`z-10 ${showdropdown ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"} transition-all duration-200 absolute right-0 top-14 bg-slate-800 border border-white/10 rounded-xl shadow-2xl w-44 overflow-hidden`}>
+            <div id="dropdown" className={`z-10 ${showdropdown ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none invisible"} transition-all duration-200 absolute right-0 top-14 bg-slate-800 border border-white/10 rounded-xl shadow-2xl w-44 overflow-hidden`}>
               <ul className="py-2 text-sm text-gray-200" aria-labelledby="dropdownDefaultButton">
                 <li>
                   <Link href="/dashboard" className="block px-4 py-2 hover:bg-slate-700 hover:text-white transition-colors">Dashboard</Link>

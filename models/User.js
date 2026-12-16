@@ -1,17 +1,24 @@
-import mongoose from "mongoose";
-const { Schema, model } = mongoose;
+import mongoose from 'mongoose'
 
-const UserSchema = new Schema({
-    email: { type: String, required: true },
-    name: { type: String},
+const { Schema, model, models } = mongoose
+
+export const CASE_INSENSITIVE = { locale: 'en', strength: 2 }
+
+const UserSchema = new Schema(
+  {
+    email: { type: String, required: true, unique: true },
+    name: { type: String },
     username: { type: String, required: true },
-    profilepic: {type: String},
-    coverpic: {type: String},
+    profilepic: { type: String },
+    coverpic: { type: String },
     razorpayid: { type: String },
-    razorpaysecret: { type: String },
-    createdAt: { type: Date, default: Date.now },
-    updatedAt: { type: Date, default: Date.now },
-    });
+    // Encrypted with lib/secrets.mjs. `select: false` keeps it out of every
+    // query that does not ask for it by name.
+    razorpaysecret: { type: String, select: false },
+  },
+  { timestamps: true }
+)
 
- 
-export default mongoose.models.User || model("User", UserSchema);;
+UserSchema.index({ username: 1 }, { unique: true, collation: CASE_INSENSITIVE })
+
+export default models.User || model('User', UserSchema)

@@ -1,44 +1,25 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose'
 
-const MONGODB_URI = process.env.MONGO_URI;
+// Reuse one connection across hot reloads and warm serverless invocations.
+const cached = (global._mongoose ??= { conn: null, promise: null })
 
-if (!MONGODB_URI) {
-  throw new Error("Please define the MONGO_URI environment variable inside .env.local");
-}
+export default async function connectDb() {
+  if (cached.conn) return cached.conn
 
-let cached = global.mongoose;
-
-if (!cached) {
-  cached = global.mongoose = { conn: null, promise: null };
-}
-
-const connectDb = async () => {
-  if (cached.conn) {
-    return cached.conn;
+  if (!process.env.MONGO_URI) {
+    throw new Error('MONGO_URI is not configured')
   }
 
-  if (!cached.promise) {
-    const opts = {
-      bufferCommands: false,
-    };
+  cached.promise ??= mongoose.connect(process.env.MONGO_URI, {
+    bufferCommands: false,
+    serverSelectionTimeoutMS: 8000,
+  })
 
-    cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {
-      console.log(`MongoDB Connected: ${mongoose.connection.host}`);
-      return mongoose;
-    }).catch(error => {
-      console.error("MongoDB Connection Error:", error.message);
-      throw new Error(`Failed to connect to MongoDB: ${error.message}`);
-    });
-  }
-  
   try {
-    cached.conn = await cached.promise;
-  } catch (e) {
-    cached.promise = null;
-    throw e;
+    cached.conn = await cached.promise
+  } catch (error) {
+    cached.promise = null // let the next request retry
+    throw error
   }
-
-  return cached.conn;
-};
-
-export default connectDb;
+  return cached.conn
+}

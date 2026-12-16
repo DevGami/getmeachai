@@ -7,8 +7,11 @@ import SessionWrapper from "@/components/SessionWrapper";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata = {
-  title: "Get me A Chai - Fund your projects with chai",
-  description: "This website is a crowdfunding platform for creators.",
+  title: {
+    default: "Get Me A Chai - Fund your projects with chai",
+    template: "%s | Get Me A Chai",
+  },
+  description: "Support your favourite creators by buying them a chai.",
 };
 
 export default function RootLayout({ children }) {

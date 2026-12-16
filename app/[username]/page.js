@@ -1,31 +1,23 @@
-import React from 'react'
+import { cache } from 'react'
+import { notFound } from 'next/navigation'
 import PaymentPage from '@/components/PaymentPage'
-import { notFound } from "next/navigation"
-import connectDb from '@/db/connectDb'
-import User from '@/models/User'
+import { getCreatorPage } from '@/lib/creators'
 
-const Username = async ({ params }) => {
-  // Next.js 15+: params is a Promise — must be awaited
-  const { username } = await params
-
-  await connectDb()
-  const user = await User.findOne({ username })
-  if (!user) {
-    return notFound()
-  }
-
-  return (
-    <>
-      <PaymentPage username={username} />
-    </>
-  )
-}
-
-export default Username
+// Shared by the page and its metadata, so the database is queried once.
+const loadCreator = cache(getCreatorPage)
 
 export async function generateMetadata({ params }) {
-  const { username } = await params
+  const data = await loadCreator((await params).username)
+  if (!data) return { title: 'Creator not found' }
+  const { username, name } = data.creator
   return {
-    title: `Support ${username} - Get Me A Chai`,
+    title: `Support ${name || username}`,
+    description: `Buy ${name || username} a chai on Get Me A Chai.`,
   }
+}
+
+export default async function CreatorPage({ params }) {
+  const data = await loadCreator((await params).username)
+  if (!data) notFound()
+  return <PaymentPage {...data} />
 }

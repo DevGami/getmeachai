@@ -1,194 +1,92 @@
-# ☕ Get Me A Chai
+# Get Me A Chai
 
-A **Patreon-style crowdfunding platform** where fans can support their favourite creators by buying them a virtual chai.
+A crowdfunding app where supporters buy a creator a virtual chai. Creators sign in, get a public page
+at `/{username}`, and receive payments through their own Razorpay test account.
 
-Built with **Next.js 14 (App Router)**, **MongoDB**, **NextAuth.js**, and **Razorpay** (test mode).
+**Live demo: [getmeachai-seven.vercel.app](https://getmeachai-seven.vercel.app)** (Razorpay test mode, no real money moves)
 
----
+![Next.js](https://img.shields.io/badge/Next.js_16-000?logo=nextdotjs)
+![React](https://img.shields.io/badge/React_19-149eca?logo=react&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47a248?logo=mongodb&logoColor=white)
+![NextAuth](https://img.shields.io/badge/NextAuth.js_v4-6b21a8)
+![Razorpay](https://img.shields.io/badge/Razorpay-test_mode-0c2451?logo=razorpay)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-06b6d4?logo=tailwindcss&logoColor=white)
 
-## ✨ Features
+## Features
 
-- 🔐 Social authentication (GitHub, Google, LinkedIn) via NextAuth.js
-- 👤 Creator profiles with custom cover & profile pictures
-- 💳 Razorpay payment integration (test mode)
-- 🏆 Top supporters leaderboard per creator
-- 📊 Personal dashboard for configuring Razorpay and profile details
-- 📱 Fully responsive design
+- Sign in with Google or GitHub. A unique username is created on first sign-in.
+- Public creator pages with profile and cover pictures, top payments and the total raised.
+- Razorpay Checkout, with each payment's signature verified on the server.
+- A dashboard for profile details and Razorpay test keys.
 
----
+## How a payment works
 
-## 🛠 Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Framework | Next.js 14 (App Router) |
-| Database | MongoDB Atlas (free tier) |
-| Auth | NextAuth.js v4 |
-| Payments | Razorpay (test mode) |
-| Styling | Tailwind CSS |
-| ORM | Mongoose |
-
----
-
-## 🚀 Local Setup
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/getmeachai.git
-cd getmeachai
+```mermaid
+sequenceDiagram
+    participant S as Supporter
+    participant A as Next.js server
+    participant R as Razorpay
+    participant D as MongoDB
+    S->>A: createOrder(username, form)
+    A->>D: Load creator, decrypt secret
+    A->>R: Create order
+    A->>D: Save payment as pending
+    A-->>S: Order ID and public key ID
+    S->>R: Pay in Razorpay Checkout
+    R->>A: POST /api/razorpay with signature
+    A->>A: Verify the signature with the creator's secret
+    A->>D: Mark payment as done
+    A-->>S: Redirect to the creator page
 ```
 
-### 2. Install dependencies
+## Security
+
+- Server actions are public endpoints, so each one that touches account data looks the user up from the
+  session. Nothing the browser sends decides whose account is edited.
+- Razorpay secrets are encrypted with AES-256-GCM before they reach the database, are left out of queries
+  by default, and are never sent to the browser.
+- Only `rzp_test_` keys are accepted.
+- Unique indexes on email, username (ignoring case) and order ID stop duplicates under concurrent requests.
+
+## Run locally
+
+You need Node.js 20.9+ and a MongoDB database, local or [Atlas](https://www.mongodb.com/atlas).
 
 ```bash
+git clone https://github.com/DevGami/projects.git
+cd projects/02-fullstack-apps/getmeachai
 npm install
-```
-
-### 3. Set up environment variables
-
-Copy the example env file and fill in your credentials:
-
-```bash
-cp .env.local.example .env.local
-```
-
-Then open `.env.local` and fill in every value (see table below).
-
-### 4. Run the development server
-
-```bash
+cp .env.local.example .env.local   # then fill it in
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+| Variable | Purpose |
+|---|---|
+| `MONGO_URI` | MongoDB connection string |
+| `NEXTAUTH_URL` | App address, `http://localhost:3000` locally |
+| `NEXTAUTH_SECRET` | Signs sessions. `openssl rand -base64 32` |
+| `ENCRYPTION_KEY` | Encrypts Razorpay secrets. `openssl rand -base64 32` |
+| `GITHUB_ID`, `GITHUB_SECRET` | [GitHub OAuth app](https://github.com/settings/developers), callback `/api/auth/callback/github` |
+| `GOOGLE_ID`, `GOOGLE_SECRET` | [Google OAuth client](https://console.cloud.google.com), callback `/api/auth/callback/google` |
 
----
+To take test payments, create test keys in the [Razorpay dashboard](https://dashboard.razorpay.com) and save
+them in the app's dashboard. Razorpay lists [test cards](https://razorpay.com/docs/payments/payments/test-card-details/).
 
-## 🔑 Environment Variables
+## Checks
 
-| Variable | Description | Where to get it |
-|----------|-------------|-----------------|
-| `MONGO_URI` | MongoDB connection string | [mongodb.com/atlas](https://mongodb.com/atlas) → Free cluster |
-| `NEXTAUTH_SECRET` | Random secret for JWT signing | Run `openssl rand -base64 32` |
-| `NEXTAUTH_URL` | Your app URL | `http://localhost:3000` (dev) |
-| `NEXT_PUBLIC_URL` | Public base URL | Same as `NEXTAUTH_URL` |
-| `GITHUB_ID` | GitHub OAuth Client ID | See below |
-| `GITHUB_SECRET` | GitHub OAuth Client Secret | See below |
-| `GOOGLE_ID` | Google OAuth Client ID | See below |
-| `GOOGLE_SECRET` | Google OAuth Client Secret | See below |
-| `LINKEDIN_CLIENT_ID` | LinkedIn App Client ID | See below |
-| `LINKEDIN_CLIENT_SECRET` | LinkedIn App Client Secret | See below |
-
----
-
-## 🔐 OAuth Setup Guides
-
-### GitHub OAuth
-1. Go to [github.com/settings/developers](https://github.com/settings/developers)
-2. Click **New OAuth App**
-3. Fill in:
-   - **Homepage URL:** `http://localhost:3000`
-   - **Authorization callback URL:** `http://localhost:3000/api/auth/callback/github`
-4. Copy **Client ID** and **Client Secret** into `.env.local`
-
-### Google OAuth
-1. Go to [console.cloud.google.com](https://console.cloud.google.com)
-2. Create a new project (or select existing)
-3. Enable **Google+ API** or **People API**
-4. Go to **APIs & Services → Credentials → Create Credentials → OAuth 2.0 Client ID**
-5. Set **Application type** to **Web application**
-6. Add **Authorized redirect URI:** `http://localhost:3000/api/auth/callback/google`
-7. Copy **Client ID** and **Client Secret** into `.env.local`
-
-### LinkedIn OAuth
-1. Go to [developer.linkedin.com](https://developer.linkedin.com)
-2. Click **Create App**
-3. Under the **Auth** tab, add redirect URL: `http://localhost:3000/api/auth/callback/linkedin`
-4. Under the **Products** tab, request **Sign In with LinkedIn using OpenID Connect**
-5. Copy **Client ID** and **Client Secret** into `.env.local`
-
-> ⚠️ LinkedIn may require your app to be reviewed before Google/LinkedIn sign-in works for users other than yourself.
-
----
-
-## 💳 Razorpay Test Mode Setup
-
-This app uses **Razorpay Test Mode** — no real money is transferred.
-
-1. Sign up at [dashboard.razorpay.com](https://dashboard.razorpay.com) (free)
-2. Toggle to **Test Mode** (top-left switch in dashboard)
-3. Go to **Settings → API Keys → Generate Test Key**
-4. Copy your **Key ID** (starts with `rzp_test_`) and **Key Secret**
-5. Log in to your app, go to **Dashboard**, and paste the keys in the Razorpay ID and Razorpay Secret fields
-6. Save your profile
-
-### Test Payment Cards (no real money)
-| Card Number | CVV | Expiry | Result |
-|-------------|-----|--------|--------|
-| `4111 1111 1111 1111` | Any 3 digits | Any future date | Success |
-| `4000 0000 0000 0002` | Any 3 digits | Any future date | Failure |
-
----
-
-## 🌐 Deploy to Vercel (Free)
-
-1. Push this repository to GitHub (see GitHub Upload section)
-2. Go to [vercel.com](https://vercel.com) and sign in with GitHub
-3. Click **Add New Project** → import your repository
-4. Add the environment variables from your `.env.local` file (except `MONGO_URI` if it needs a prod database).
-   - Change `NEXTAUTH_URL` and `NEXT_PUBLIC_URL` to your Vercel URL (e.g., `https://getmeachai.vercel.app`)
-5. Click **Deploy** → your app is live with a free `.vercel.app` domain
-6. Update OAuth callback URLs in GitHub/Google/LinkedIn to include your Vercel URL:
-   - `https://your-app.vercel.app/api/auth/callback/github`
-   - `https://your-app.vercel.app/api/auth/callback/google`
-   - `https://your-app.vercel.app/api/auth/callback/linkedin`
-
----
-
-## 📁 Project Structure
-
-```
-65proj6/
-├── app/
-│   ├── [username]/        # Public creator page
-│   ├── api/
-│   │   ├── auth/[...nextauth]/  # NextAuth handler
-│   │   └── razorpay/            # Payment verification webhook
-│   ├── dashboard/         # Protected creator dashboard
-│   ├── login/             # Login page
-│   ├── about/             # About page
-│   ├── layout.js          # Root layout with Navbar/Footer
-│   └── page.js            # Landing page
-├── actions/
-│   └── useractions.js     # Server Actions (DB operations)
-├── components/
-│   ├── Navbar.js
-│   ├── Footer.js
-│   ├── Dashboard.js
-│   ├── PaymentPage.js
-│   └── SessionWrapper.js
-├── db/
-│   └── connectDb.js       # MongoDB connection
-├── models/
-│   ├── User.js            # User schema
-│   └── Payment.js         # Payment schema
-├── public/                # Static assets (GIFs, images)
-├── .env.local.example     # ← Copy this to .env.local
-└── .gitignore             # .env.local is excluded
+```bash
+npm test        # validation and encryption
+npm run lint
+npm run build
 ```
 
----
+## Project structure
 
-## 🔒 Security Notes
-
-- `.env.local` is excluded from git by `.gitignore` — never commit it
-- Razorpay payment signatures are verified server-side before marking payments as complete
-- NextAuth JWT is signed with `NEXTAUTH_SECRET`
-- User Razorpay secrets are stored per-user in MongoDB (not as global env vars)
-
----
-
-## 📜 License
-
-This project is for educational purposes. MIT License.
+```
+actions/       Server actions: create order, read and update own profile
+app/           Pages, NextAuth route and the payment callback
+components/    Dashboard, creator page, navbar
+lib/           Auth options, encryption, validation, database queries
+models/        User and Payment schemas
+test/          Unit tests
+```
