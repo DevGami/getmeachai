@@ -7,6 +7,16 @@ import { decryptSecret } from '@/lib/secrets.mjs'
 
 const reject = (message, status) => NextResponse.json({ success: false, message }, { status })
 
+/**
+ * The supporter's browser follows this response, so once the creator is known every
+ * result goes back to their page. 303 turns Razorpay's POST into a normal GET.
+ */
+const backToPage = (req, username, result) => {
+  const url = new URL(`/${encodeURIComponent(username)}`, req.nextUrl.origin)
+  url.searchParams.set(result, 'true')
+  return NextResponse.redirect(url, 303)
+}
+
 /** Razorpay Checkout posts here after a payment. Only a valid signature marks it paid. */
 export async function POST(req) {
   let body
@@ -25,32 +35,32 @@ export async function POST(req) {
     return reject('Missing payment details.', 400)
   }
 
+  let username
   try {
     await connectDb()
     const payment = await Payment.findOne({ oid: orderId })
     if (!payment) return reject('Order not found.', 404)
 
+    username = payment.to_user
+
     const creator = await findUserByUsername(payment.to_user).select('+razorpaysecret')
-    if (!creator?.razorpaysecret) return reject('Creator not found.', 404)
+    if (!creator?.razorpaysecret) return backToPage(req, username, 'paymentproblem')
 
     const valid = validatePaymentVerification(
       { order_id: orderId, payment_id: paymentId },
       signature,
       decryptSecret(creator.razorpaysecret)
     )
-    if (!valid) return reject('Payment verification failed.', 400)
+    if (!valid) return backToPage(req, username, 'paymentproblem')
 
     if (!payment.done) {
       payment.done = true
       await payment.save()
     }
 
-    // 303 turns Razorpay's POST into a normal GET of the creator page.
-    const url = new URL(`/${encodeURIComponent(creator.username)}`, req.nextUrl.origin)
-    url.searchParams.set('paymentdone', 'true')
-    return NextResponse.redirect(url, 303)
+    return backToPage(req, creator.username, 'paymentdone')
   } catch (error) {
     console.error('Payment verification error:', error)
-    return reject('Could not verify the payment.', 500)
+    return username ? backToPage(req, username, 'paymentproblem') : reject('Could not verify the payment.', 500)
   }
 }

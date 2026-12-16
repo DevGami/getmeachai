@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { GlassIcon } from '@/components/art/Glass'
+import Notice from '@/components/Notice'
 import PaymentForm from '@/components/PaymentForm'
 import Signboard from '@/components/Signboard'
 import SupportersTab from '@/components/SupportersTab'
@@ -38,13 +39,16 @@ export default function PaymentPage({ creator, supporters, stats }) {
   const { username } = creator
   const name = creator.name || username
   const router = useRouter()
-  const justPaid = useSearchParams().get('paymentdone') === 'true'
+  const result = useSearchParams()
+  const justPaid = result.get('paymentdone') === 'true'
+  const notConfirmed = result.get('paymentproblem') === 'true'
   const [thanked, setThanked] = useState(justPaid)
+  const [problem] = useState(notConfirmed)
 
   useEffect(() => {
-    // Clean the URL so the thank-you does not come back on refresh.
-    if (justPaid) router.replace(`/${username}`, { scroll: false })
-  }, [justPaid, router, username])
+    // Clean the URL so the message does not come back on refresh.
+    if (justPaid || notConfirmed) router.replace(`/${username}`, { scroll: false })
+  }, [justPaid, notConfirmed, router, username])
 
   return (
     <>
@@ -53,6 +57,13 @@ export default function PaymentPage({ creator, supporters, stats }) {
       <div className="wrap grid gap-x-14 gap-y-16 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:py-14">
         <section aria-labelledby="pay-heading">
           <h2 id="pay-heading" className="lettering text-4xl text-teal">Buy a chai</h2>
+          {problem && !thanked && (
+            <div className="mt-7">
+              <Notice title="We could not confirm that payment.">
+                It has not been added to the tab. Please try again, or let {name} know if it keeps happening.
+              </Notice>
+            </div>
+          )}
           <div className="mt-7">
             {thanked ? (
               <ThankYou name={name} onAgain={() => setThanked(false)} />
