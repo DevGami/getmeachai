@@ -71,8 +71,8 @@ switched off for people who ask for reduced motion.
 You need Node.js 20.19+ (or 22.13+) and a MongoDB database, local or [Atlas](https://www.mongodb.com/atlas).
 
 ```bash
-git clone https://github.com/DevGami/projects.git
-cd projects/02-fullstack-apps/getmeachai
+git clone https://github.com/DevGami/getmeachai.git
+cd getmeachai
 npm install
 cp .env.local.example .env.local   # then fill it in
 npm run dev

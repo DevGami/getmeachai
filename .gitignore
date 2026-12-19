@@ -44,3 +44,17 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# Shared rules from the former DevGami/projects repo
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.env.*.local
+.next/
+e2e-report/
+test-results/
+*.mp3
+*.m4v
+Thumbs.db
+INTERVIEW_*.md
